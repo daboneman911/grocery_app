@@ -1,0 +1,634 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Sha's Grocery List</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=Mulish:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --bg:#0D1B2A; --surface:#132436; --surface2:#1A3048; --surface3:#1E3A58;
+  --border:rgba(255,255,255,0.07); --border2:rgba(255,255,255,0.13);
+  --accent:#2DD4BF; --accent-dk:#17B8A4; --accent-lt:rgba(45,212,191,0.12);
+  --gold:#F59E0B; --gold-lt:rgba(245,158,11,0.12);
+  --rose:#F472B6; --rose-lt:rgba(244,114,182,0.12);
+  --danger:#F87171; --danger-lt:rgba(248,113,113,0.1);
+  --text:#E8F4F2; --text2:#8BAFC4; --text3:#4D7A93;
+  --radius:16px; --radius-sm:10px;
+}
+html{scroll-behavior:smooth}
+body{font-family:'Mulish',sans-serif;background:var(--bg);color:var(--text);min-height:100vh;
+  background-image:radial-gradient(ellipse 70% 50% at 90% 0%,rgba(45,212,191,.06) 0%,transparent 60%),
+  radial-gradient(ellipse 50% 40% at 10% 100%,rgba(245,158,11,.05) 0%,transparent 55%);}
+.app{max-width:480px;margin:0 auto;padding:0 16px 120px}
+
+/* Header */
+.header{padding:36px 4px 20px;display:flex;align-items:flex-end;justify-content:space-between}
+.app-label{font-size:.65rem;font-weight:700;letter-spacing:.15em;text-transform:uppercase;color:var(--accent);margin-bottom:4px}
+.app-title{font-family:'Syne',sans-serif;font-size:1.7rem;font-weight:800;line-height:1.1;color:var(--text);letter-spacing:-.02em}
+.app-title span{color:var(--accent)}
+.stat-ring{width:50px;height:50px;border-radius:50%;background:conic-gradient(var(--accent) var(--pct,0%),var(--surface2) 0%);display:grid;place-items:center;position:relative}
+.stat-ring::after{content:'';position:absolute;inset:6px;border-radius:50%;background:var(--bg)}
+.stat-num{font-family:'Syne',sans-serif;font-size:.66rem;font-weight:700;color:var(--accent);position:relative;z-index:1;text-align:center;line-height:1}
+.stat-lbl{font-size:.57rem;color:var(--text3);margin-top:3px;text-align:center}
+
+/* Tabs */
+.tab-bar{display:flex;gap:5px;padding:4px;background:var(--surface);border-radius:var(--radius);margin-bottom:16px;border:1px solid var(--border)}
+.tab-btn{flex:1;padding:9px 5px;border:none;border-radius:12px;font-family:'Mulish',sans-serif;font-size:.78rem;font-weight:600;cursor:pointer;transition:all .2s;color:var(--text2);background:transparent;display:flex;align-items:center;justify-content:center;gap:4px;white-space:nowrap}
+.tab-btn.active.s-tab{color:var(--accent);background:var(--accent-lt)}
+.tab-btn.active.f-tab{color:var(--rose);background:var(--rose-lt)}
+.tab-btn.active.c-tab{color:var(--gold);background:var(--gold-lt)}
+.tab-badge{font-size:.62rem;font-weight:700;padding:1px 5px;border-radius:20px;background:var(--surface2);color:var(--text3)}
+.tab-btn.active.s-tab .tab-badge{background:var(--accent);color:var(--bg)}
+.tab-btn.active.f-tab .tab-badge{background:var(--rose);color:var(--bg)}
+.tab-btn.active.c-tab .tab-badge{background:var(--gold);color:var(--bg)}
+
+/* Input */
+.input-wrap{position:sticky;top:0;z-index:40;padding:10px 0 12px;background:linear-gradient(to bottom,var(--bg) 60%,transparent)}
+.input-row{display:flex;gap:8px;align-items:center;background:var(--surface2);border:1.5px solid var(--border2);border-radius:var(--radius);padding:8px 8px 8px 16px;transition:border-color .2s,box-shadow .2s;position:relative}
+.input-row:focus-within{border-color:rgba(45,212,191,.4);box-shadow:0 0 0 3px rgba(45,212,191,.08)}
+#item-input{flex:1;background:transparent;border:none;outline:none;font-family:'Mulish',sans-serif;font-size:.93rem;color:var(--text)}
+#item-input::placeholder{color:var(--text3)}
+.add-btn{width:36px;height:36px;flex-shrink:0;border-radius:10px;border:none;background:var(--accent);color:var(--bg);display:grid;place-items:center;cursor:pointer;transition:background .18s,transform .12s}
+.add-btn:hover{background:var(--accent-dk)}
+.add-btn:active{transform:scale(.92)}
+
+/* Autocomplete */
+.autocomplete{position:absolute;top:calc(100% + 6px);left:0;right:0;background:var(--surface2);border:1px solid var(--border2);border-radius:var(--radius-sm);overflow:hidden;box-shadow:0 12px 40px rgba(0,0,0,.45);z-index:100;max-height:230px;overflow-y:auto}
+.autocomplete::-webkit-scrollbar{width:4px}
+.autocomplete::-webkit-scrollbar-thumb{background:var(--surface3);border-radius:4px}
+.ac-item{display:flex;align-items:center;justify-content:space-between;padding:10px 14px;cursor:pointer;transition:background .15s;border-bottom:1px solid var(--border)}
+.ac-item:last-child{border-bottom:none}
+.ac-item:hover,.ac-item.ac-focus{background:var(--surface3)}
+.ac-left{display:flex;align-items:center;gap:9px}
+.ac-emoji{font-size:.93rem;line-height:1}
+.ac-name{font-size:.87rem;font-weight:500;color:var(--text)}
+.ac-name em{color:var(--accent);font-style:normal;font-weight:700}
+.ac-cat{font-size:.67rem;color:var(--text3)}
+.ac-fav-star{font-size:.8rem;color:var(--rose);margin-right:2px}
+
+/* Toolbar */
+.toolbar{display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;padding:0 2px}
+.item-count{font-size:.71rem;font-weight:600;color:var(--text3);letter-spacing:.04em;text-transform:uppercase}
+.ghost-btn{font-family:'Mulish',sans-serif;font-size:.71rem;font-weight:600;padding:5px 11px;border-radius:8px;border:1px solid var(--border2);background:transparent;color:var(--text2);cursor:pointer;transition:all .18s}
+.ghost-btn:hover{background:var(--surface2);color:var(--text)}
+.ghost-btn.danger:hover{color:var(--danger);border-color:rgba(248,113,113,.3);background:var(--danger-lt)}
+
+/* Category */
+.cat-section{margin-bottom:4px}
+.cat-label{font-size:.65rem;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--text3);padding:12px 4px 6px;display:flex;align-items:center;gap:7px}
+.cat-emoji{font-size:.93rem}
+.cat-count{margin-left:auto;font-size:.6rem;font-weight:600;background:var(--surface2);color:var(--text3);padding:1px 7px;border-radius:10px}
+
+/* Item card */
+.item-card{display:flex;align-items:flex-start;gap:10px;background:var(--surface);border:1px solid var(--border);border-radius:var(--radius-sm);padding:10px 11px;margin-bottom:5px;transition:border-color .2s,box-shadow .2s;animation:slideIn .26s cubic-bezier(.34,1.56,.64,1) both;user-select:none}
+.item-card:hover{border-color:var(--border2)}
+@keyframes slideIn{from{opacity:0;transform:translateY(8px) scale(.97)}to{opacity:1;transform:translateY(0) scale(1)}}
+.item-card.removing{animation:slideOut .24s ease forwards}
+@keyframes slideOut{to{opacity:0;transform:translateX(16px) scale(.95);max-height:0;margin-bottom:0;padding:0 11px}}
+
+.chk{width:22px;height:22px;flex-shrink:0;margin-top:1px;border-radius:7px;border:1.8px solid var(--text3);display:grid;place-items:center;cursor:pointer;transition:background .18s,border-color .18s}
+.chk:hover{border-color:var(--accent)}
+.chk.on{background:var(--accent);border-color:var(--accent)}
+.chk svg{display:none}.chk.on svg{display:block}
+
+.item-body{flex:1;min-width:0;cursor:pointer}
+.item-name{font-size:.89rem;font-weight:600;color:var(--text);line-height:1.4}
+.item-meta{font-size:.71rem;color:var(--text3);margin-top:2px;display:flex;align-items:center;gap:5px;flex-wrap:wrap}
+.qty-badge{display:inline-block;background:var(--accent-lt);color:var(--accent);font-size:.67rem;font-weight:700;padding:1px 7px;border-radius:6px}
+.tap-hint{font-size:.68rem;color:var(--text3);font-style:italic}
+
+/* Inline edit */
+.inline-edit{display:none;margin-top:9px;gap:6px;flex-direction:column;animation:slideIn .18s ease both}
+.inline-edit.open{display:flex}
+.inline-row{display:flex;gap:6px;align-items:center}
+.inline-qty-wrap{display:flex;align-items:center;background:var(--surface2);border:1px solid var(--border2);border-radius:8px;overflow:hidden;flex-shrink:0}
+.inline-minus,.inline-plus{width:30px;height:32px;border:none;background:transparent;color:var(--text2);font-size:1.1rem;cursor:pointer;display:grid;place-items:center;transition:background .15s,color .15s}
+.inline-minus:hover,.inline-plus:hover{background:var(--surface3);color:var(--accent)}
+.inline-qty{width:36px;text-align:center;background:transparent;border:none;outline:none;font-family:'Syne',sans-serif;font-size:.9rem;font-weight:700;color:var(--text)}
+.inline-qty::-webkit-outer-spin-button,.inline-qty::-webkit-inner-spin-button{-webkit-appearance:none}
+.inline-qty[type=number]{-moz-appearance:textfield}
+.inline-note{flex:1;background:var(--surface2);border:1px solid var(--border2);border-radius:8px;padding:5px 10px;font-family:'Mulish',sans-serif;font-size:.82rem;color:var(--text);outline:none;transition:border-color .18s}
+.inline-note::placeholder{color:var(--text3)}
+.inline-note:focus{border-color:rgba(45,212,191,.4)}
+.inline-save{padding:5px 14px;border-radius:8px;border:none;background:var(--accent);color:var(--bg);font-family:'Mulish',sans-serif;font-size:.8rem;font-weight:700;cursor:pointer;transition:background .18s;white-space:nowrap;align-self:flex-end}
+.inline-save:hover{background:var(--accent-dk)}
+
+.card-actions{display:flex;flex-direction:column;align-items:flex-end;gap:4px;flex-shrink:0}
+.fav-btn{background:transparent;border:none;cursor:pointer;font-size:1rem;line-height:1;color:var(--text3);transition:transform .15s,color .15s;padding:2px}
+.fav-btn:hover{transform:scale(1.2)}
+.fav-btn.on{color:var(--rose)}
+.del-btn{width:24px;height:24px;border:none;border-radius:6px;background:transparent;color:var(--text3);display:grid;place-items:center;cursor:pointer;transition:background .18s,color .18s}
+.del-btn:hover{background:var(--danger-lt);color:var(--danger)}
+
+/* Done card */
+.item-card.done .item-name{text-decoration:line-through;color:var(--text3)}
+.item-card.done{opacity:.52}
+.item-card.done .chk{background:var(--gold);border-color:var(--gold)}
+.restore-btn{font-size:.63rem;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:var(--gold);background:var(--gold-lt);border:none;border-radius:6px;padding:4px 8px;cursor:pointer;flex-shrink:0;transition:background .18s;margin-top:1px}
+.restore-btn:hover{background:rgba(245,158,11,.25)}
+
+/* Favorites */
+.fav-section-lbl{font-family:'Syne',sans-serif;font-size:.75rem;font-weight:700;letter-spacing:.07em;text-transform:uppercase;margin-bottom:10px;padding:0 2px;display:flex;align-items:center;gap:7px}
+.fav-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:8px;margin-bottom:22px}
+.fav-card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius-sm);padding:12px 12px 10px;cursor:pointer;transition:border-color .18s,background .18s,transform .12s;position:relative;overflow:hidden}
+.fav-card:hover{border-color:var(--rose);background:var(--surface2);transform:translateY(-1px)}
+.fav-card:active{transform:scale(.97)}
+.fav-card-top{display:flex;align-items:center;gap:8px;margin-bottom:4px}
+.fav-card-emoji{font-size:1.15rem;flex-shrink:0}
+.fav-card-name{font-size:.84rem;font-weight:600;color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;flex:1}
+.fav-card-count{font-size:.65rem;color:var(--text3)}
+.fav-card-add{position:absolute;bottom:7px;right:10px;font-size:.62rem;font-weight:700;color:var(--rose);opacity:0;transition:opacity .15s}
+.fav-card:hover .fav-card-add{opacity:1}
+.fav-rm{position:absolute;top:5px;right:7px;background:transparent;border:none;font-size:.72rem;color:var(--text3);cursor:pointer;padding:2px;line-height:1;opacity:0;transition:opacity .15s,color .15s}
+.fav-card:hover .fav-rm{opacity:1}
+.fav-rm:hover{color:var(--danger)}
+
+.fav-empty{text-align:center;padding:50px 20px}
+.fav-empty-icon{font-size:2.4rem;display:block;margin-bottom:12px;opacity:.45}
+.fav-empty-title{font-family:'Syne',sans-serif;font-size:1rem;font-weight:700;color:var(--text2);margin-bottom:6px}
+.fav-empty-sub{font-size:.81rem;color:var(--text3);line-height:1.65}
+
+/* Completed */
+.search-row{display:flex;align-items:center;gap:10px;background:var(--surface2);border:1px solid var(--border2);border-radius:var(--radius-sm);padding:9px 14px;margin-bottom:14px}
+.search-row input{flex:1;background:transparent;border:none;outline:none;font-family:'Mulish',sans-serif;font-size:.87rem;color:var(--text)}
+.search-row input::placeholder{color:var(--text3)}
+.completed-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:14px;padding:0 2px}
+.completed-title{font-family:'Syne',sans-serif;font-size:.8rem;font-weight:700;color:var(--gold);letter-spacing:.04em;text-transform:uppercase}
+.clear-done-btn{font-family:'Mulish',sans-serif;font-size:.71rem;font-weight:600;padding:4px 10px;border-radius:7px;border:1px solid rgba(248,113,113,.3);background:transparent;color:var(--danger);cursor:pointer;transition:all .18s}
+.clear-done-btn:hover{background:var(--danger-lt)}
+
+/* Modal */
+.overlay{position:fixed;inset:0;background:rgba(0,0,0,.6);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);display:grid;place-items:center;z-index:300;padding:20px;opacity:0;transition:opacity .2s;pointer-events:none}
+.overlay.show{opacity:1;pointer-events:all}
+.modal{background:var(--surface2);border:1px solid var(--border2);border-radius:20px;padding:26px 22px 18px;max-width:310px;width:100%;box-shadow:0 24px 60px rgba(0,0,0,.5);transform:translateY(14px) scale(.97);transition:transform .22s cubic-bezier(.34,1.56,.64,1)}
+.overlay.show .modal{transform:translateY(0) scale(1)}
+.modal-title{font-family:'Syne',sans-serif;font-size:1.05rem;font-weight:700;margin-bottom:8px}
+.modal-body{font-size:.83rem;color:var(--text2);line-height:1.6;margin-bottom:20px}
+.modal-actions{display:flex;gap:9px;justify-content:flex-end}
+.modal-cancel{font-family:'Mulish',sans-serif;font-size:.83rem;font-weight:600;padding:9px 15px;border-radius:10px;border:1px solid var(--border2);background:transparent;color:var(--text2);cursor:pointer;transition:background .18s}
+.modal-cancel:hover{background:var(--surface3)}
+.modal-ok{font-family:'Mulish',sans-serif;font-size:.83rem;font-weight:700;padding:9px 15px;border-radius:10px;border:none;background:var(--danger);color:#fff;cursor:pointer;transition:background .18s}
+.modal-ok:hover{background:#e05555}
+
+/* Empty */
+.empty{text-align:center;padding:58px 20px;animation:slideIn .4s ease both}
+.empty-icon{font-size:2.6rem;margin-bottom:12px;display:block;opacity:.5}
+.empty-title{font-family:'Syne',sans-serif;font-size:1.05rem;font-weight:700;color:var(--text2);margin-bottom:6px}
+.empty-sub{font-size:.81rem;color:var(--text3);line-height:1.6}
+
+.hidden{display:none!important}
+</style>
+</head>
+<body>
+<div class="app">
+
+  <header class="header">
+    <div>
+      <div class="app-label">Grocery List</div>
+      <h1 class="app-title">Sha's <span>Market</span></h1>
+    </div>
+    <div>
+      <div class="stat-ring" id="stat-ring"><div class="stat-num" id="stat-num">0%</div></div>
+      <div class="stat-lbl" id="stat-lbl">complete</div>
+    </div>
+  </header>
+
+  <div class="tab-bar">
+    <button class="tab-btn active s-tab" id="tab-s" onclick="switchTab('shopping')">🛒 List <span class="tab-badge" id="badge-s">0</span></button>
+    <button class="tab-btn f-tab" id="tab-f" onclick="switchTab('favorites')">★ Faves <span class="tab-badge" id="badge-f">0</span></button>
+    <button class="tab-btn c-tab" id="tab-c" onclick="switchTab('completed')">✅ Done <span class="tab-badge" id="badge-c">0</span></button>
+  </div>
+
+  <!-- Shopping -->
+  <div id="view-s">
+    <div class="input-wrap">
+      <div class="input-row" id="input-row">
+        <input type="text" id="item-input" placeholder="Search or add item…" autocomplete="off" autocorrect="off" spellcheck="false"/>
+        <button class="add-btn" id="add-btn">
+          <svg width="15" height="15" viewBox="0 0 15 15" fill="none"><path d="M7.5 1v13M1 7.5h13" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>
+        </button>
+        <div class="autocomplete hidden" id="autocomplete"></div>
+      </div>
+    </div>
+    <div class="toolbar">
+      <span class="item-count" id="item-count">0 items</span>
+      <button class="ghost-btn danger" id="clear-all-btn">Clear All</button>
+    </div>
+    <div id="list-container"></div>
+    <div class="empty hidden" id="empty-s">
+      <span class="empty-icon">🧺</span>
+      <p class="empty-title">List is empty</p>
+      <p class="empty-sub">Type to search &amp; add items.<br>Tap any item to edit qty or add a note.</p>
+    </div>
+  </div>
+
+  <!-- Favorites -->
+  <div id="view-f" class="hidden">
+    <div id="fav-container"></div>
+    <div class="fav-empty hidden" id="empty-f">
+      <span class="fav-empty-icon">⭐</span>
+      <p class="fav-empty-title">No favorites yet</p>
+      <p class="fav-empty-sub">Star ☆ any item on your list to pin it here.<br>Items you add often will appear here automatically.</p>
+    </div>
+  </div>
+
+  <!-- Completed -->
+  <div id="view-c" class="hidden">
+    <div class="search-row">
+      <span style="color:var(--text3);font-size:.9rem">🔍</span>
+      <input type="text" id="search-input" placeholder="Search completed…" oninput="renderCompleted()"/>
+    </div>
+    <div class="completed-header">
+      <span class="completed-title">Completed Items</span>
+      <button class="clear-done-btn" id="clear-done-btn">Clear All</button>
+    </div>
+    <div id="completed-container"></div>
+    <div class="empty hidden" id="empty-c">
+      <span class="empty-icon">✨</span>
+      <p class="empty-title">Nothing here yet</p>
+      <p class="empty-sub">Check items off your list<br>and they'll land here.</p>
+    </div>
+  </div>
+</div>
+
+<div class="overlay" id="overlay">
+  <div class="modal">
+    <p class="modal-title" id="modal-title">Are you sure?</p>
+    <p class="modal-body" id="modal-body">This can't be undone.</p>
+    <div class="modal-actions">
+      <button class="modal-cancel" id="modal-cancel">Cancel</button>
+      <button class="modal-ok" id="modal-ok">Clear</button>
+    </div>
+  </div>
+</div>
+
+<script>
+/* ═══════════════════════════════
+   SHA'S GROCERY LIST
+═══════════════════════════════ */
+
+const CATS=[
+  {id:'produce',label:'Produce',emoji:'🍎',kw:['apple','banana','orange','grape','berry','berries','strawberry','raspberry','blueberry','lemon','lime','limes','mango','peach','pear','plum','cherry','melon','watermelon','pineapple','kiwi','avocado','tomato','lettuce','spinach','kale','arugula','broccoli','brocoli','cauliflower','carrot','carrots','celery','cucumber','zucchini','squash','pepper','peppers','onion','onions','garlic','potato','potatoe','potatoes','yam','yams','corn','peas','mushroom','mushrooms','ginger','herb','herbs','basil','cilantro','parsley','parsely','mint','thyme','rosemary','dill','chive','chives','cabbage','asparagus','artichoke','beet','radish','leek','scallion','shallot','shallots','jalapeno','plantain','plantains','yuca','yucca','dasheen','christophine','tanya','tania','jackfruit','grapefruit','grapes','snap pea','snap peas','green bean','green beans','fig','figs','raisin','raisins','prune','prunes','currant','currants','dried fruit','dried mango','golden raisins','dried cranberries','sprouts','bamboo','water chestnut','coconut','passionfruit','guava','sorrel','green banana','green bananas','sweet potato','sweet potatos','sweet potatoes','bell pepper','red bell','taro','okra','turnip','fennel','chard','salad mix','iceberg','lettuce iceberg','iceburg lettuce','corn on cob','fresh herbs','celery sticks']},
+  {id:'dairy',label:'Dairy',emoji:'🥛',kw:['milk','cream','butter','cheese','yogurt','yoghurt','egg','eggs','sour cream','cottage cheese','ricotta','mozzarella','mozarella','cheddar','chedder','parmesan','brie','feta','goat cheese','cream cheese','kefir','ghee','oat milk','almond milk','soy milk','coconut milk','carnation milk','evaporated milk','just eggs','sliced cheese','grated cheese','deli cheese','queso']},
+  {id:'meat',label:'Meat & Seafood',emoji:'🥩',kw:['chicken','beef','pork','lamb','turkey','duck','steak','ground beef','ground chicken','ground meat','mince','sausage','bacon','ham','salami','pepperoni','ribs','brisket','veal','venison','fish','salmon','tuna','shrimp','prawn','lobster','crab','scallop','cod','tilapia','halibut','trout','anchovy','sardine','sardines','clam','oyster','mussel','squid','calamari','mahi','smoked turkey','smoked salmon','vienna sausage','cornbeef','corned beef','liver','octopus','deli meat','deli meats','hotdog','hot dog','meatball','meatballs','chicken strips','chicken bites','turkey neck','smoked turkey neck','codfish','cod fish','potsticker','potstickers','tofu','frozen chicken','chicken sausage','smoked sausage']},
+  {id:'bakery',label:'Bakery',emoji:'🍞',kw:['bread','baguette','roll','rolls','bagel','bagels','tortilla','pita','naan','croissant','croissants','muffin','muffins','cake','pastry','pastries','donut','doughnut','waffle','waffles','pancake','sourdough','bun','buns','loaf','flatbread','flat bread','english muffin','english muffins','wheat bread','wheat rolls','wheat buns','sub rolls','taco shells','pancake mix']},
+  {id:'grains',label:'Grains & Pantry',emoji:'🌾',kw:['rice','pasta','noodle','noodles','spaghetti','thin spaghetti','penne','flour','oat','oats','oatmeal','granola','cereal','quinoa','barley','couscous','pearl couscous','lentil','lentils','bean','beans','chickpea','chickpeas','garbanzo','pinto beans','red beans','black beans','navy beans','butter beans','lima beans','baked beans','bake beans','tortilla chips','cracker','crackers','popcorn','breadcrumbs','panko','jasmine rice','basmati rice','basmati','long grain rice','yellow rice','uncle bens','sushi rice','mac cheese','macaroni','stir fry','veggie mix','mixed veg','pasta sauce','marinara','can lentils']},
+  {id:'drinks',label:'Drinks',emoji:'🥤',kw:['water','juice','soda','cola','coffee','tea','beer','wine','sparkling','lemonade','energy drink','kombucha','kimbucha','sports drink','chai','espresso','creamer','broth','stock','gingerale','ginger ale','redbull','red bull','mint tea','coconut water','peach beer','guava juice','mango juice','grapefruit juice','alcohol','port wine','rose','rosé','champagne','mimosa','rum','teabags','instant coffee']},
+  {id:'frozen',label:'Frozen',emoji:'🧊',kw:['frozen fruit','frozen veg','frozen vegg','frozen meal','frozen dinner','frozen','ice cream','gelato','sorbet','popsicle','fries','frozen pizza','edamame','frozen yogurt','ice','frozen corn','frozen cherries','frozen pineapple','frozen strawberry','frozen raspberries','frozen meals','prepped meals','air fryer snacks','frozen chicken']},
+  {id:'snacks',label:'Snacks & Sweets',emoji:'🍫',kw:['chip','chips','crisp','popcorn','pretzel','nut','nuts','almond','almonds','cashew','cashews','peanut','peanuts','chocolate','candy','cookie','cookies','biscuit','granola bar','protein bar','trail bar','trail mix','gummy','gummies','marshmallow','caramel','honey','jam','jelly','peanut butter','peanutbutter','nutella','syrup','maple syrup','plantain chips','dried mango','snack','rice crispy','m&m','pastry','raisins','golden raisins','dried cranberries','cakes','maraschino','currants','prunes']},
+  {id:'condiments',label:'Condiments & Spices',emoji:'🫙',kw:['ketchup','mustard','mayo','mayonnaise','mayonaise','hot sauce','sriracha','soy sauce','olive oil','vegetable oil','sesame oil','vinegar','salt','pepper','spice','spices','seasoning','sauce','dressing','marinade','tahini','hummus','salsa','guacamole','relish','worcestershire','teriyaki','bbq sauce','adobo','adobe seasoning','curry paste','green curry paste','garlic paste','stir fry sauce','sweet chili sauce','sweet chilli sauce','hoisin sauce','browning','tapenade','green salsa','salad dressing','cooking spray','cinnamon','turmeric','tumeric','curry powder','bay leaf','onion powder','garlic powder','smoked paprika','paprika','black pepper','oregano','poultry seasoning','poultry herbs','dried herbs']},
+  {id:'household',label:'Household',emoji:'🧴',kw:['soap','shampoo','detergent','tissue','toilet paper','toilet','paper towel','papertowels','paper plates','paper plate','sponge','cleaner','spray','bag','bags','foil','wrap','container','bleach','dish soap','dishsoap','hand soap','handsoap','lotion','toothpaste','toothbrush','deodorant','deodrant','razor','razors','vitamin','medicine','bandaid','neosporin','alleve','aleve','benadryl','benedryl','floss','floss picks','pad','pads','panty liner','pantyliners','lanolin cream','vaseline','sunblock','lip balm','face wipes','facial moisturizer','moisturizer','eyebrow pencil','mascara','eyeliner','foundation','nail glue','aztec clay','seran wrap','cling wrap','ziploc','swiffer','febreeze','lysol','clorox','air freshener','airwick','air wick','lint roller','shower liner','magic eraser','swiffer pads','swiffer liquid','swiffer mop','coffee filter','coffee filters','straws','trash can','hangers','chopping board','ice trays','frying pan','napkins','plastic cups','veggie bags','acetone','cough med','painkillers','protein powder','gum','kleenex','paper towels','plastic wrap','glass cleaner']},
+];
+const DEFAULT_CAT={id:'other',label:'Other',emoji:'🛒'};
+function getCat(n){const l=n.toLowerCase();for(const c of CATS)if(c.kw.some(k=>l.includes(k)))return c;return DEFAULT_CAT}
+
+const ALL_SUGGESTIONS=['Adobo seasoning','Evaporated milk','Frozen fruit','Carrot','Oats','Water','Vegetable oil','Sugar','Milk','Limes','Oregano','Parsley','Cucumber','Onion','Garlic','Mushroom','Mayo','Lentils','Tuna','Vienna sausage','Cornbeef','Sardines','Bread','Kombucha','Christophine','Potato','Mac cheese','Olive oil','Grated cheese','Dried mango','Butter','Avocado','Mango','Paper towels','Salt','Alleve','Floss','Carnation milk','Wine','Chickpeas','Green onion','Yellow rice','Yuca','Red beans','Codfish','Smoked turkey neck','Plantain','Tanya','Smoked turkey','Shrimp','Smoked salmon','Sliced almonds','Mahi mahi','Juice','Liver','Toilet paper','Sausage','Mixed veg','Lobster','Coffee filter','Mint tea','Soda','Mustard','Lettuce','Tomato','Sliced cheese','Jasmine rice','Garlic paste','Lemon','Coconut milk','Pinto beans','Fresh herbs','Creamer','Almond milk','Cod','Salmon','Lint roller','Razors','Frozen meal','Bell pepper','Pasta sauce','Ground beef','Tea','Apple','Bacon','Protein powder','Smoked paprika','Oatmeal','Turkey neck','Hand soap','Fish','Dasheen','Vaseline','Basmati rice','Basil leaves','Instant coffee','Rosemary','Thyme','Coffee filters','Coconut','Snap peas','Plantain chips','Ground meat','Cereal','Flour','Pearl couscous','Peanut butter','Jelly','Waffles','Frozen corn','Frozen pineapple','Frozen raspberries','Strawberry','Grapes','Spinach','Zucchini','Squash','Corn','Green beans','Watermelon','Salad mix','Raisins','Banana','Walnuts','Cheddar cheese','Uncle Bens rice','Floss picks','Frozen dinner','Clam chowder','Shower liner','Chicken strips','Browning','Vinegar','Egg','Deli meat','Green bananas','Just eggs','Dried cranberries','Sweet potato','Figs','Melon','Coconut water','Cooking spray','Chips','Wheat bread','Stir fry sauce','Trumpet mushrooms','Cauliflower','Butter beans','Prunes','Blueberry','Jam','Navy beans','Goat cheese','Potstickers','Oyster mushrooms','Pine nuts','Wheat rolls','Ziploc bags','Cling wrap','Air freshener','Redbull','Pear','Cilantro','Jackfruit','Sesame oil','Baked beans','Sweet chili sauce','Cream cheese','Bagels','Dried fruit','Taco shells','Berries','Lemonade','Sushi rice','Chicken bites','Tofu','Meatballs','Hotdog','Turkey','Chicken','Ground chicken','Beef','Sub rolls','Rice crispy treats','Russet potatoes','Lima beans','English muffin','Frozen chicken nuggets','Corn on cob','Pancake mix','Baking powder','Baking soda','Maple syrup','Cinnamon','Turmeric','Curry powder','Bay leaf','Tapenade','Ketchup','Pasta','Thin spaghetti','Long grain rice','Rice','Chives','Vegetable broth','Deodorant','Lotion','Facial moisturizer','Face wipes','Eyebrow pencil','Mascara','Eyeliner','Foundation','Nail glue','Lip balm','Sunblock','Bandaid','Neosporin','Benadryl','Toothbrush','Toothpaste','Razor','Lysol','Clorox wipes','Clorox spray','Glass cleaner','Magic eraser','Febreeze','Acetone','Paper plates','Napkins','Trash can','Hangers','Foil','Straws','Chocolate','Trail bar','Granola','Yoghurt','Golden raisins','Cashew','Edamame','Sparkling water','Electrolyte drink','Apple cider','Almond butter','Chia seeds','Flax seeds','Sunflower seeds','Pumpkin seeds','Pistachio','Pecan','Hazelnut','Macadamia nuts'];
+const SUGGESTIONS=[...new Map(ALL_SUGGESTIONS.map(s=>[s.toLowerCase(),s])).values()].sort();
+
+// ── State ─────
+let activeItems=[], doneItems=[], favorites=new Set(), freqMap={};
+let currentTab='shopping', openEditId=null, acFocusIdx=-1;
+
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+const cap=s=>s.charAt(0).toUpperCase()+s.slice(1);
+const esc=s=>s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+
+function save(){
+  try{
+    localStorage.setItem('sha_active_v3',JSON.stringify(activeItems));
+    localStorage.setItem('sha_done_v3',JSON.stringify(doneItems));
+    localStorage.setItem('sha_freq_v3',JSON.stringify(freqMap));
+    localStorage.setItem('sha_favs_v3',JSON.stringify([...favorites]));
+  }catch(e){}
+}
+
+function initData(){
+  try{
+    const a=localStorage.getItem('sha_active_v3'),d=localStorage.getItem('sha_done_v3'),
+          fr=localStorage.getItem('sha_freq_v3'),fv=localStorage.getItem('sha_favs_v3');
+    if(a){activeItems=JSON.parse(a)}
+    if(d){doneItems=JSON.parse(d)}
+    if(fr){freqMap=JSON.parse(fr)}
+    if(fv){favorites=new Set(JSON.parse(fv))}
+    if(a&&d)return;
+  }catch(e){}
+  activeItems=[
+    {id:uid(),name:'Adobo seasoning',catId:'condiments',qty:1,note:''},
+    {id:uid(),name:'Evaporated milk',catId:'dairy',qty:1,note:''},
+  ];
+  const seeds=['Frozen fruit','Carrot','Oats','Water','Vegetable oil','Sugar','Milk','Limes','Oregano','Parsley','Cucumber','Onion','Garlic','Mushroom','Mayo','Lentils','Tuna','Vienna sausage','Cornbeef','Sardines','Bread','Kombucha','Christophine','Potato','Mac cheese','Olive oil','Grated cheese','Dried mango','Butter','Avocado','Mango','Paper towels','Salt','Alleve','Floss','Carnation milk','Wine','Chickpeas','Green onion','Yellow rice','Yuca','Red beans','Codfish','Smoked turkey neck','Plantain','Tanya','Smoked turkey','Shrimp','Smoked salmon','Sliced almonds','Mahi mahi','Juice','Liver','Toilet paper','Sausage','Mixed veg','Lobster','Coffee filter','Mint tea','Soda','Mustard','Lettuce','Tomato','Sliced cheese','Jasmine rice','Garlic paste','Lemon','Coconut milk','Pinto beans','Fresh herbs','Creamer','Almond milk','Cod','Salmon','Lint roller','Razors','Frozen meal','Bell pepper','Pasta sauce','Ground beef','Tea','Apple','Bacon','Protein powder','Smoked paprika','Oatmeal','Turkey neck','Hand soap','Fish','Dasheen','Vaseline','Basmati rice','Basil leaves','Instant coffee','Rosemary','Thyme','Coffee filters','Coconut','Snap peas','Plantain chips','Ground meat','Cereal','Flour','Pearl couscous','Peanut butter','Jelly','Waffles','Frozen corn','Frozen pineapple','Frozen raspberries','Strawberry','Grapes','Spinach','Zucchini','Squash','Corn','Green beans','Watermelon','Salad mix','Raisins','Banana','Walnuts','Cheddar cheese','Uncle Bens rice','Floss picks','Frozen dinner','Clam chowder','Shower liner','Chicken strips','Browning','Vinegar','Egg','Deli meat','Green bananas','Just eggs','Dried cranberries','Sweet potato','Figs','Melon','Coconut water','Cooking spray','Chips','Wheat bread','Stir fry sauce','Trumpet mushrooms','Cauliflower','Butter beans','Prunes','Blueberry','Jam','Navy beans','Goat cheese','Potstickers','Oyster mushrooms','Wheat rolls','Ziploc bags','Cling wrap','Air freshener','Redbull','Pear','Cilantro','Jackfruit','Sesame oil','Baked beans','Sweet chili sauce','Cream cheese','Bagels','Taco shells','Berries','Lemonade','Sushi rice','Chicken bites','Tofu','Meatballs','Hotdog','Turkey','Chicken','Ground chicken','Beef','Sub rolls','Rice crispy treats','Russet potatoes','Lima beans','English muffin','Frozen chicken nuggets','Corn on cob','Pancake mix','Baking powder','Baking soda','Maple syrup','Cinnamon','Turmeric','Curry powder','Bay leaf','Tapenade','Ketchup','Pasta','Thin spaghetti','Long grain rice','Rice','Chives','Vegetable broth','Deodorant','Lotion','Facial moisturizer','Face wipes','Eyebrow pencil','Mascara','Eyeliner','Foundation','Nail glue','Lip balm','Sunblock','Bandaid','Neosporin','Benadryl','Toothbrush','Toothpaste','Razor','Lysol','Clorox wipes','Clorox spray','Glass cleaner','Magic eraser','Febreeze','Acetone','Paper plates','Napkins','Trash can','Hangers','Foil','Straws','Chocolate','Trail bar','Granola','Yoghurt','Golden raisins','Cashew'];
+  const seen=new Set(['adobo seasoning','evaporated milk']);
+  doneItems=[];
+  seeds.forEach(n=>{
+    const key=n.toLowerCase().trim();
+    if(seen.has(key))return; seen.add(key);
+    const cat=getCat(n);
+    doneItems.push({id:uid(),name:cap(n),catId:cat.id,qty:1,note:''});
+    freqMap[key]=(freqMap[key]||0)+Math.floor(Math.random()*3+1);
+  });
+  // boost common items so favorites shows up populated
+  ['milk','bread','water','kombucha','avocado','mushroom','tuna','salmon','oats','limes','onion','garlic','cucumber','mayo','lentils','pasta sauce','olive oil','frozen fruit','sweet potato','rice'].forEach(k=>{freqMap[k]=(freqMap[k]||0)+10});
+  save();
+}
+
+// ── Autocomplete ──
+const inputEl=document.getElementById('item-input');
+const acEl=document.getElementById('autocomplete');
+inputEl.addEventListener('input',()=>{
+  acFocusIdx=-1;
+  const q=inputEl.value.trim().toLowerCase();
+  if(q.length<2){hideAC();return}
+  const matches=SUGGESTIONS
+    .filter(s=>s.toLowerCase().includes(q))
+    .sort((a,b)=>{
+      const fa=favorites.has(a.toLowerCase())?1:0,fb=favorites.has(b.toLowerCase())?1:0;
+      if(fb!==fa)return fb-fa;
+      return (freqMap[b.toLowerCase()]||0)-(freqMap[a.toLowerCase()]||0);
+    }).slice(0,9);
+  if(!matches.length){hideAC();return}
+  renderAC(matches,q);
+});
+inputEl.addEventListener('keydown',e=>{
+  const its=acEl.querySelectorAll('.ac-item');
+  if(e.key==='ArrowDown'){e.preventDefault();acFocusIdx=Math.min(acFocusIdx+1,its.length-1);its.forEach((el,i)=>el.classList.toggle('ac-focus',i===acFocusIdx))}
+  else if(e.key==='ArrowUp'){e.preventDefault();acFocusIdx=Math.max(acFocusIdx-1,-1);its.forEach((el,i)=>el.classList.toggle('ac-focus',i===acFocusIdx))}
+  else if(e.key==='Enter'){if(acFocusIdx>=0&&its[acFocusIdx]){e.preventDefault();its[acFocusIdx].click()}else{const v=inputEl.value.trim();if(v){hideAC();addItemDirect(v);inputEl.value=''}}}
+  else if(e.key==='Escape'){hideAC()}
+});
+document.addEventListener('click',e=>{if(!document.getElementById('input-row').contains(e.target))hideAC()});
+function hideAC(){acEl.classList.add('hidden');acEl.innerHTML='';acFocusIdx=-1}
+function renderAC(matches,q){
+  acEl.innerHTML='';
+  matches.forEach(name=>{
+    const cat=getCat(name),lower=name.toLowerCase(),idx=lower.indexOf(q);
+    let hl=esc(name);
+    if(idx>=0)hl=esc(name.slice(0,idx))+'<em>'+esc(name.slice(idx,idx+q.length))+'</em>'+esc(name.slice(idx+q.length));
+    const isFav=favorites.has(lower);
+    const div=document.createElement('div');
+    div.className='ac-item';
+    div.innerHTML=`<div class="ac-left">${isFav?'<span class="ac-fav-star">★</span>':''}<span class="ac-emoji">${cat.emoji}</span><div><div class="ac-name">${hl}</div><div class="ac-cat">${cat.label}</div></div></div>`;
+    div.addEventListener('mousedown',e=>e.preventDefault());
+    div.addEventListener('click',()=>{hideAC();inputEl.value='';addItemDirect(name)});
+    acEl.appendChild(div);
+  });
+  acEl.classList.remove('hidden');
+}
+document.getElementById('add-btn').addEventListener('click',()=>{
+  const v=inputEl.value.trim();if(!v)return;
+  hideAC();inputEl.value='';addItemDirect(v);
+});
+
+// ── Add directly — no popup ──
+function addItemDirect(name){
+  const n=cap(name.trim());
+  const cat=getCat(n);
+  const key=n.toLowerCase();
+  freqMap[key]=(freqMap[key]||0)+1;
+  activeItems.unshift({id:uid(),name:n,catId:cat.id,qty:1,note:''});
+  save();renderShopping();
+  inputEl.focus();
+}
+
+// ── Render shopping ──
+function renderShopping(){
+  const cont=document.getElementById('list-container');
+  cont.innerHTML='';
+  const empty=document.getElementById('empty-s');
+  if(!activeItems.length){empty.classList.remove('hidden');updateStats();return}
+  empty.classList.add('hidden');
+  const map={};
+  activeItems.forEach(i=>{if(!map[i.catId])map[i.catId]=[];map[i.catId].push(i)});
+  [...CATS,DEFAULT_CAT].forEach(cat=>{
+    const grp=map[cat.id];if(!grp||!grp.length)return;
+    const sec=document.createElement('div');sec.className='cat-section';
+    const lbl=document.createElement('div');lbl.className='cat-label';
+    lbl.innerHTML=`<span class="cat-emoji">${cat.emoji}</span>${cat.label}<span class="cat-count">${grp.length}</span>`;
+    sec.appendChild(lbl);
+    grp.forEach(item=>sec.appendChild(buildActiveCard(item)));
+    cont.appendChild(sec);
+  });
+  updateStats();
+}
+
+function buildActiveCard(item){
+  const el=document.createElement('div');
+  el.className='item-card';el.dataset.id=item.id;
+  const isFav=favorites.has(item.name.toLowerCase());
+  const isOpen=openEditId===item.id;
+  const hasDetail=item.qty>1||item.note;
+  el.innerHTML=`
+    <div class="chk" onclick="checkItem('${item.id}')">
+      <svg width="11" height="9" viewBox="0 0 11 9" fill="none"><path d="M1 4.5L4 7.5L10 1" stroke="#0D1B2A" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+    </div>
+    <div class="item-body" onclick="toggleEdit('${item.id}')">
+      <div class="item-name">${esc(item.name)}</div>
+      <div class="item-meta">
+        ${item.qty>1?`<span class="qty-badge">${item.qty}×</span>`:''}
+        ${item.note?`<span>${esc(item.note)}</span>`:(!isOpen?'<span class="tap-hint">tap to edit</span>':'')}
+      </div>
+      <div class="inline-edit${isOpen?' open':''}" onclick="event.stopPropagation()">
+        <div class="inline-row">
+          <div class="inline-qty-wrap">
+            <button class="inline-minus" onclick="nudgeQty('${item.id}',-1)">−</button>
+            <input type="number" class="inline-qty" id="iqty-${item.id}" value="${item.qty||1}" min="1" step="1"/>
+            <button class="inline-plus" onclick="nudgeQty('${item.id}',1)">+</button>
+          </div>
+          <input type="text" class="inline-note" id="inote-${item.id}" value="${esc(item.note||'')}" placeholder="Add a note…"/>
+          <button class="inline-save" onclick="saveEdit('${item.id}')">Save</button>
+        </div>
+      </div>
+    </div>
+    <div class="card-actions">
+      <button class="fav-btn${isFav?' on':''}" onclick="toggleFav('${esc(item.name)}');event.stopPropagation()" title="${isFav?'Unfavorite':'Favorite'}">${isFav?'★':'☆'}</button>
+      <button class="del-btn" onclick="deleteActive('${item.id}');event.stopPropagation()">
+        <svg width="12" height="12" viewBox="0 0 12 12" fill="none"><path d="M2 2L10 10M10 2L2 10" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>
+      </button>
+    </div>`;
+  return el;
+}
+
+function toggleEdit(id){
+  openEditId=openEditId===id?null:id;
+  renderShopping();
+  if(openEditId) setTimeout(()=>document.getElementById(`iqty-${openEditId}`)?.focus(),40);
+}
+
+function nudgeQty(id,dir){
+  const el=document.getElementById(`iqty-${id}`);
+  if(el){const v=Math.max(1,(parseInt(el.value)||1)+dir);el.value=v}
+}
+
+function saveEdit(id){
+  const item=activeItems.find(i=>i.id===id);if(!item)return;
+  item.qty=Math.max(1,parseInt(document.getElementById(`iqty-${id}`)?.value)||1);
+  item.note=(document.getElementById(`inote-${id}`)?.value||'').trim();
+  openEditId=null;save();renderShopping();
+}
+
+// ── Favorites ──
+function toggleFav(name){
+  const key=name.toLowerCase();
+  favorites.has(key)?favorites.delete(key):favorites.add(key);
+  save();renderShopping();
+  if(currentTab==='favorites')renderFavorites();
+  updateBadges();
+}
+
+function renderFavorites(){
+  const cont=document.getElementById('fav-container');
+  cont.innerHTML='';
+  const empty=document.getElementById('empty-f');
+  const starred=[...favorites];
+  const autoFreq=Object.entries(freqMap).filter(([k,v])=>v>=4&&!favorites.has(k)).sort((a,b)=>b[1]-a[1]).slice(0,16).map(([k])=>k);
+  if(!starred.length&&!autoFreq.length){empty.classList.remove('hidden');return}
+  empty.classList.add('hidden');
+
+  function buildSection(keys,title,color){
+    if(!keys.length)return;
+    const h=document.createElement('div');h.className='fav-section-lbl';h.style.color=color;h.textContent=title;
+    cont.appendChild(h);
+    const grid=document.createElement('div');grid.className='fav-grid';
+    keys.forEach(key=>{
+      const dn=cap(key),cat=getCat(dn),cnt=freqMap[key]||0,isStar=favorites.has(key);
+      const card=document.createElement('div');card.className='fav-card';
+      card.innerHTML=`
+        <div class="fav-card-top">
+          <span class="fav-card-emoji">${cat.emoji}</span>
+          <span class="fav-card-name">${esc(dn)}</span>
+        </div>
+        <div class="fav-card-count">${cnt>0?`Added ${cnt}x`:''}</div>
+        <button class="fav-rm" title="Remove">${isStar?'★ unpin':'× remove'}</button>
+        <span class="fav-card-add">+ Add to list</span>`;
+      // Remove button — must stop propagation so card click doesn't fire
+      card.querySelector('.fav-rm').addEventListener('click',e=>{
+        e.stopPropagation();
+        removeFav(key);
+      });
+      // Card click — add to list
+      card.addEventListener('click',()=>{addItemDirect(dn);switchTab('shopping')});
+      grid.appendChild(card);
+    });
+    cont.appendChild(grid);
+  }
+  buildSection(starred,'★ Pinned Favorites','var(--rose)');
+  buildSection(autoFreq,'🔄 Frequently Added','var(--text2)');
+  updateBadges();
+}
+
+function removeFav(key){
+  favorites.delete(key);  // remove from pinned if starred
+  freqMap[key]=0;         // zero frequency so auto-freq items also disappear
+  save();renderFavorites();renderShopping();updateBadges();
+}
+
+// ── Completed ──
+function renderCompleted(){
+  const cont=document.getElementById('completed-container');
+  cont.innerHTML='';
+  const empty=document.getElementById('empty-c');
+  const q=(document.getElementById('search-input').value||'').toLowerCase().trim();
+  const list=q?doneItems.filter(i=>i.name.toLowerCase().includes(q)):doneItems;
+  if(!list.length){empty.classList.remove('hidden');updateStats();return}
+  empty.classList.add('hidden');
+  const map={};list.forEach(i=>{if(!map[i.catId])map[i.catId]=[];map[i.catId].push(i)});
+  [...CATS,DEFAULT_CAT].forEach(cat=>{
+    const grp=map[cat.id];if(!grp||!grp.length)return;
+    const sec=document.createElement('div');sec.className='cat-section';
+    const lbl=document.createElement('div');lbl.className='cat-label';
+    lbl.innerHTML=`<span class="cat-emoji">${cat.emoji}</span>${cat.label}<span class="cat-count">${grp.length}</span>`;
+    sec.appendChild(lbl);
+    grp.forEach(item=>sec.appendChild(buildDoneCard(item)));
+    cont.appendChild(sec);
+  });
+  updateStats();
+}
+
+function buildDoneCard(item){
+  const el=document.createElement('div');el.className='item-card done';el.dataset.id=item.id;
+  el.innerHTML=`
+    <div class="chk on"><svg width="11" height="9" viewBox="0 0 11 9" fill="none"><path d="M1 4.5L4 7.5L10 1" stroke="#0D1B2A" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+    <div class="item-body">
+      <div class="item-name">${esc(item.name)}</div>
+      <div class="item-meta">
+        ${item.qty>1?`<span class="qty-badge" style="background:var(--gold-lt);color:var(--gold)">${item.qty}×</span>`:''}
+        ${item.note?`<span>${esc(item.note)}</span>`:''}
+      </div>
+    </div>
+    <button class="restore-btn" onclick="restoreItem('${item.id}')">Restore</button>
+    <button class="del-btn" onclick="deleteDone('${item.id}')"><svg width="12" height="12" viewBox="0 0 12 12" fill="none"><path d="M2 2L10 10M10 2L2 10" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg></button>`;
+  return el;
+}
+
+// ── Item actions ──
+function checkItem(id){
+  const idx=activeItems.findIndex(i=>i.id===id);if(idx===-1)return;
+  const item=activeItems[idx];
+  freqMap[item.name.toLowerCase()]=(freqMap[item.name.toLowerCase()]||0)+1;
+  const card=document.querySelector(`.item-card[data-id="${id}"]`);
+  if(card){card.classList.add('removing');card.addEventListener('animationend',()=>{activeItems.splice(idx,1);doneItems.unshift(item);if(openEditId===id)openEditId=null;save();renderShopping();updateBadges()},{once:true})}
+}
+function deleteActive(id){
+  const card=document.querySelector(`#list-container .item-card[data-id="${id}"]`);
+  if(card){card.classList.add('removing');card.addEventListener('animationend',()=>{activeItems=activeItems.filter(i=>i.id!==id);if(openEditId===id)openEditId=null;save();renderShopping()},{once:true})}
+}
+function deleteDone(id){
+  const card=document.querySelector(`#completed-container .item-card[data-id="${id}"]`);
+  if(card){card.classList.add('removing');card.addEventListener('animationend',()=>{doneItems=doneItems.filter(i=>i.id!==id);save();renderCompleted()},{once:true})}
+}
+function restoreItem(id){
+  const idx=doneItems.findIndex(i=>i.id===id);if(idx===-1)return;
+  const item=doneItems[idx];
+  const card=document.querySelector(`#completed-container .item-card[data-id="${id}"]`);
+  if(card){card.classList.add('removing');card.addEventListener('animationend',()=>{doneItems.splice(idx,1);activeItems.unshift(item);save();renderCompleted();renderShopping()},{once:true})}
+}
+
+// ── Tabs ──
+function switchTab(tab){
+  currentTab=tab;
+  ['s','f','c'].forEach(t=>{
+    document.getElementById(`view-${t}`).classList.toggle('hidden',tab!==({s:'shopping',f:'favorites',c:'completed'}[t]));
+    document.getElementById(`tab-${t}`).className=`tab-btn ${t}-tab`+(tab===({s:'shopping',f:'favorites',c:'completed'}[t])?' active':'');
+  });
+  if(tab==='completed')renderCompleted();
+  if(tab==='favorites')renderFavorites();
+  updateStats();
+}
+
+// ── Clear ──
+let pendingClear=null;
+document.getElementById('clear-all-btn').addEventListener('click',()=>{if(!activeItems.length)return;pendingClear='active';showModal('Clear Shopping List','Remove all items from your list?')});
+document.getElementById('clear-done-btn').addEventListener('click',()=>{if(!doneItems.length)return;pendingClear='done';showModal('Clear Completed','Permanently delete all completed items?')});
+function showModal(t,b){document.getElementById('modal-title').textContent=t;document.getElementById('modal-body').textContent=b;document.getElementById('overlay').classList.add('show')}
+function hideModal(){document.getElementById('overlay').classList.remove('show')}
+document.getElementById('modal-cancel').addEventListener('click',hideModal);
+document.getElementById('overlay').addEventListener('click',e=>{if(e.target===document.getElementById('overlay'))hideModal()});
+document.getElementById('modal-ok').addEventListener('click',()=>{
+  if(pendingClear==='active'){activeItems=[];openEditId=null;save();renderShopping()}
+  else if(pendingClear==='done'){doneItems=[];save();renderCompleted()}
+  hideModal();updateBadges();
+});
+
+// ── Stats ──
+function updateStats(){
+  const total=activeItems.length+doneItems.length,done=doneItems.length;
+  const pct=total===0?0:Math.round(done/total*100);
+  document.getElementById('stat-ring').style.setProperty('--pct',pct+'%');
+  document.getElementById('stat-num').textContent=pct+'%';
+  document.getElementById('stat-lbl').textContent=pct===100&&total>0?'done!':'complete';
+  document.getElementById('item-count').textContent=activeItems.length===0?'All done!':`${activeItems.length} item${activeItems.length!==1?'s':''} remaining`;
+  updateBadges();
+}
+function updateBadges(){
+  document.getElementById('badge-s').textContent=activeItems.length;
+  document.getElementById('badge-c').textContent=doneItems.length;
+  const fc=new Set([...favorites,...Object.keys(freqMap).filter(k=>(freqMap[k]||0)>=4)]).size;
+  document.getElementById('badge-f').textContent=fc;
+}
+
+initData();renderShopping();updateBadges();updateStats();
+</script>
+</body>
+</html>
